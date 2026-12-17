@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 密钥：绝不提交
+.env
+.env.*
+!.env.example
+
+# 运行期数据：默认全部忽略，只放行"可以公开的示例"
+data/*
+!data/persona-extra.md
+!data/knowledge/
+!data/knowledge/**
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+logs/
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 其他
+coverage/
+.eslintcache

@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QQ Bot 工作台</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #14161a;
+        --panel: #1c1f26;
+        --line: #2b303a;
+        --text: #e6e8eb;
+        --muted: #8b93a1;
+        --accent: #6ea8fe;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --danger: #f87171;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.6 -apple-system,
+          'Segoe UI',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      header h1 {
+        font-size: 15px;
+        margin: 0;
+        font-weight: 600;
+      }
+      .pill {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+      }
+      .pill.on {
+        color: var(--ok);
+        border-color: #204d34;
+      }
+      .pill.off {
+        color: var(--danger);
+        border-color: #5a2626;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        gap: 18px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      section h2 {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0 0 12px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      input[type='text'],
+      input[type='number'],
+      textarea,
+      select {
+        width: 100%;
+        background: #131519;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 9px;
+        font: inherit;
+      }
+      input:focus,
+      textarea:focus {
+        outline: 1px solid var(--accent);
+        border-color: var(--accent);
+      }
+      textarea {
+        min-height: 220px;
+        resize: vertical;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 13px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      button {
+        background: #262b34;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 14px;
+        cursor: pointer;
+        font: inherit;
+      }
+      button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button.primary {
+        background: #24334d;
+        border-color: #35507a;
+        color: #cfe0ff;
+      }
+      button.danger {
+        color: var(--danger);
+      }
+      .switches {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text);
+      }
+      .switch input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+      }
+      .files {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      .files button.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+      }
+      .list li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 12px;
+      }
+      .list code {
+        color: #cdd6e3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .toast {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        background: #23303f;
+        border: 1px solid #35507a;
+        color: #cfe0ff;
+        padding: 10px 14px;
+        border-radius: 8px;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+        max-width: 60vw;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+      .toast.err {
+        background: #3a2323;
+        border-color: #6b2f2f;
+        color: #ffd7d7;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--warn);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>QQ Bot 工作台</h1>
+      <span id="status" class="pill">连接中…</span>
+      <span id="stats" class="pill">—</span>
+      <span class="muted" style="margin-left: auto; font-size: 12px">本机专用 · 仅 127.0.0.1</span>
+    </header>
+
+    <main>
+      <section>
+        <h2>运行状态</h2>
+        <p class="hint">改完即时生效，不需要重启。下面标的「默认」来自 .env。</p>
+        <div class="switches">
+          <label class="switch"
+            ><input type="checkbox" id="botEnabled" /> 总开关（关闭后不调模型）</label
+          >
+          <label class="switch"><input type="checkbox" id="safetyEnabled" /> 内容检查</label>
+        </div>
+        <div class="grid">
+          <div>
+            <label>回复最大字数 <span class="tag" id="d-replyMaxChars"></span></label
+            ><input type="number" id="replyMaxChars" />
+          </div>
+          <div>
+            <label>记忆条数 <span class="tag" id="d-historyLimit"></span></label
+            ><input type="number" id="historyLimit" />
+          </div>
+          <div>
+            <label>限流次数 <span class="tag" id="d-rateLimitMax"></span></label
+            ><input type="number" id="rateLimitMax" />
+          </div>
+          <div>
+            <label>限流窗口(ms) <span class="tag" id="d-rateLimitWindowMs"></span></label
+            ><input type="number" id="rateLimitWindowMs" />
+          </div>
+          <div>
+            <label>知识库注入段数 <span class="tag" id="d-knowledgeTopK"></span></label
+            ><input type="number" id="knowledgeTopK" />
+          </div>
+          <div>
+            <label>温度 <span class="tag" id="d-temperature"></span></label
+            ><input type="number" step="0.1" id="temperature" />
+          </div>
+          <div>
+            <label>最大输出 token <span class="tag" id="d-maxTokens"></span></label
+            ><input type="number" id="maxTokens" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" id="saveSettings">保存设置</button>
+          <button id="resetSettings">恢复 .env 默认</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>人设（data/persona-extra.md）</h2>
+        <p class="hint">保存后下一条消息生效（热更新）。顶部 &lt;!-- --&gt; 注释不会发给模型。</p>
+        <textarea id="persona" spellcheck="false"></textarea>
+        <div class="row">
+          <button class="primary" id="savePersona">保存人设</button>
+          <span class="muted" id="personaCount"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>知识库（data/knowledge/）</h2>
+        <p class="hint">按关键词检索，命中的片段注入提示词。保存即重建索引，不用重启。</p>
+        <div class="files" id="files"></div>
+        <textarea id="knowledgeText" spellcheck="false" placeholder="选择文件或新建"></textarea>
+        <div class="row">
+          <input
+            type="text"
+            id="newFileName"
+            placeholder="新文件名，如 大事年表.md"
+            style="max-width: 260px"
+          />
+          <button id="createFile">新建</button>
+          <button class="primary" id="saveFile">保存文件</button>
+          <button class="danger" id="deleteFile">删除</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>白名单（即时生效）</h2>
+        <p class="hint">私聊填用户 openid，群聊填群 group_openid。空 = 全部拒绝。</p>
+        <div class="row">
+          <input type="text" id="allowId" placeholder="openid" style="max-width: 520px" />
+          <select id="allowScope" style="max-width: 140px">
+            <option value="users">私聊用户</option>
+            <option value="groups">群</option>
+          </select>
+          <button id="addAllow">添加</button>
+        </div>
+        <div class="grid" style="margin-top: 12px">
+          <div>
+            <label>私聊用户</label>
+            <ul class="list" id="userList"></ul>
+          </div>
+          <div>
+            <label>群</label>
+            <ul class="list" id="groupList"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const FIELDS = [
+        'botEnabled',
+        'safetyEnabled',
+        'replyMaxChars',
+        'historyLimit',
+        'rateLimitMax',
+        'rateLimitWindowMs',
+        'knowledgeTopK',
+        'temperature',
+        'maxTokens',
+      ];
+      const BOOLS = new Set(['botEnabled', 'safetyEnabled']);
+      let token =
+        new URLSearchParams(location.search).get('t') || localStorage.getItem('wbToken') || '';
+      if (new URLSearchParams(location.search).get('t')) {
+        localStorage.setItem('wbToken', token);
+        history.replaceState(null, '', location.pathname);
+      }
+
+      const $ = (id) => document.getElementById(id);
+      let currentFile = '';
+
+      function toast(message, isError) {
+        const el = $('toast');
+        el.textContent = message;
+        el.className = 'toast show' + (isError ? ' err' : '');
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(() => {
+          el.className = 'toast';
+        }, 2600);
+      }
+
+      async function api(path, options = {}) {
+        if (!token) {
+          token = prompt('请输入 WORKBENCH_TOKEN（在 .env 里）') || '';
+          localStorage.setItem('wbToken', token);
+        }
+        const response = await fetch(path, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-workbench-token': token,
+            ...(options.headers || {}),
+          },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
+        return data;
+      }
+
+      function fillSettings(state) {
+        const s = state.settings;
+        const d = state.defaults;
+        for (const key of FIELDS) {
+          const el = $(key);
+          if (BOOLS.has(key)) el.checked = Boolean(s[key]);
+          else el.value = s[key];
+          const tag = $('d-' + key);
+          if (tag) tag.textContent = s[key] === d[key] ? '' : '默认 ' + d[key];
+        }
+      }
+
+      function renderAllow(list, el) {
+        el.innerHTML = '';
+        if (!list.length) {
+          el.innerHTML = '<li class="muted">（空）</li>';
+          return;
+        }
+        for (const id of list) {
+          const li = document.createElement('li');
+          const code = document.createElement('code');
+          code.textContent = id;
+          const btn = document.createElement('button');
+          btn.textContent = '移除';
+          btn.className = 'danger';
+          btn.onclick = async () => {
+            try {
+              await api(
+                '/api/allow?openid=' +
+                  encodeURIComponent(id) +
+                  '&scope=' +
+                  (el.id === 'groupList' ? 'group' : 'user'),
+                { method: 'DELETE' },
+              );
+              await loadState();
+              toast('已移除');
+            } catch (error) {
+              toast(error.message, true);
+            }
+          };
+          li.append(code, btn);
+          el.appendChild(li);
+        }
+      }
+
+      function renderFiles(files) {
+        const box = $('files');
+        box.innerHTML = '';
+        if (!files.length) {
+          box.innerHTML = '<span class="muted">还没有文件</span>';
+          return;
+        }
+        for (const file of files) {
+          const btn = document.createElement('button');
+          btn.textContent = file.name;
+          if (file.name === currentFile) btn.className = 'active';
+          btn.onclick = () => openFile(file.name);
+          box.appendChild(btn);
+        }
+      }
+
+      async function loadState() {
+        const state = await api('/api/state');
+        const ok = state.status.connected;
+        $('status').textContent = ok ? '已连接网关' : '未连接';
+        $('status').className = 'pill ' + (ok ? 'on' : 'off');
+        $('stats').textContent =
+          '历史 ' +
+          state.status.messages +
+          ' 条 · 在线 ' +
+          Math.floor(state.status.uptimeSec / 60) +
+          ' 分钟 · 知识 ' +
+          state.knowledge.stats.chunks +
+          ' 段';
+        fillSettings(state);
+        renderAllow(state.settings.allow.users, $('userList'));
+        renderAllow(state.settings.allow.groups, $('groupList'));
+        renderFiles(state.knowledge.files);
+        if (!$('persona').value || !$('persona').dataset.touched) {
+          const persona = await api('/api/persona');
+          $('persona').value = persona.text;
+          $('personaCount').textContent = persona.text.length + ' / 4000 字';
+        }
+      }
+
+      async function openFile(name) {
+        try {
+          const data = await api('/api/knowledge/' + encodeURIComponent(name));
+          currentFile = name;
+          $('knowledgeText').value = data.text;
+          await loadState();
+          toast('已打开 ' + name);
+        } catch (error) {
+          toast(error.message, true);
+        }
+      }
+
+      $('saveSettings').onclick = async () => {
+        const patch = {};
+        for (const key of FIELDS) {
+          const el = $(key);
+          patch[key] = BOOLS.has(key) ? el.checked : Number(el.value);
+        }
+        try {
+          await api('/api/settings', { method: 'PUT', body: JSON.stringify(patch) });
+          await loadState();
+          toast('设置已保存，立即生效');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('resetSettings').onclick = async () => {
+        if (!confirm('恢复成 .env 里的默认值？')) return;
+        try {
+          await api('/api/settings/reset', { method: 'POST' });
+          await loadState();
+          toast('已恢复默认');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('persona').addEventListener('input', (e) => {
+        e.target.dataset.touched = '1';
+        $('personaCount').textContent = e.target.value.length + ' / 4000 字';
+      });
+
+      $('savePersona').onclick = async () => {
+        try {
+          const text = $('persona').value;
+          await api('/api/persona', { method: 'PUT', body: JSON.stringify({ text }) });
+          $('personaCount').textContent = text.length + ' / 4000 字';
+          toast('人设已保存，下一条消息生效');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('createFile').onclick = async () => {
+        const raw = $('newFileName').value.trim();
+        if (!raw) return toast('先填文件名', true);
+        const name = /\.(md|txt)$/i.test(raw) ? raw : raw + '.md';
+        try {
+          await api('/api/knowledge/' + encodeURIComponent(name), {
+            method: 'PUT',
+            body: JSON.stringify({ text: '' }),
+          });
+          $('newFileName').value = '';
+          currentFile = name;
+          $('knowledgeText').value = '';
+          await loadState();
+          toast('已创建 ' + name);
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('saveFile').onclick = async () => {
+        if (!currentFile) return toast('先选择或新建一个文件', true);
+        try {
+          await api('/api/knowledge/' + encodeURIComponent(currentFile), {
+            method: 'PUT',
+            body: JSON.stringify({ text: $('knowledgeText').value }),
+          });
+          await loadState();
+          toast('已保存，索引已重建');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('deleteFile').onclick = async () => {
+        if (!currentFile) return toast('先选择文件', true);
+        if (!confirm('删除 ' + currentFile + '？')) return;
+        try {
+          await api('/api/knowledge/' + encodeURIComponent(currentFile), { method: 'DELETE' });
+          currentFile = '';
+          $('knowledgeText').value = '';
+          await loadState();
+          toast('已删除');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      $('addAllow').onclick = async () => {
+        const openid = $('allowId').value.trim();
+        if (!openid) return toast('先填 openid', true);
+        try {
+          await api('/api/allow', {
+            method: 'POST',
+            body: JSON.stringify({
+              openid,
+              scope: $('allowScope').value === 'groups' ? 'group' : 'user',
+            }),
+          });
+          $('allowId').value = '';
+          await loadState();
+          toast('已添加');
+        } catch (error) {
+          toast(error.message, true);
+        }
+      };
+
+      loadState().catch((error) => {
+        $('status').textContent = '未授权';
+        $('status').className = 'pill off';
+        toast(error.message, true);
+      });
+      setInterval(() => loadState().catch(() => {}), 15000);
+    </script>
+  </body>
+</html>

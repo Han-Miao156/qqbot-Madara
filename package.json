@@ -1,0 +1,36 @@
+{
+  "name": "qq-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QQ 官方机器人 + 大模型角色聊天（第一版：私聊 / 群 @）",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "check:qq": "node scripts/check-qq.js",
+    "check:model": "node scripts/check-model.js",
+    "list:models": "node scripts/list-models.js",
+    "allow:user": "node scripts/allow-user.js",
+    "preview": "node scripts/preview-persona.js",
+    "check:group": "node scripts/check-group.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3"
+  }
+}
